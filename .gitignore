@@ -1,0 +1,40 @@
+# Quartus and simulation output
+/db/
+/incremental_db/
+/output_files/
+/builds/
+/scratch/
+/tmp/
+/obj_dir/
+*.qws
+*.rbf
+*.sof
+*.pof
+*.vcd
+*.fst
+
+# Local research inputs and guest media
+/local/
+*.rom
+*.bin
+*.hex
+*.mif
+*.dsk
+*.img
+*.vhd
+*.hda
+*.hdv
+*.woz
+*.nib
+*.dc42
+*.nvr
+*.pram
+*.pdf
+
+# Local configuration and credentials
+.env
+.env.*
+local.env
+*.pem
+*.key
+__pycache__/
