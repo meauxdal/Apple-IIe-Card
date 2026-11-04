@@ -1,4 +1,9 @@
-# Next experiments
+# Historical experiments
+
+The assignments below describe the 2026-10-22 research phase. They do not set
+current implementation scope, reasoning level or execution permissions. Use
+[RUNTIME.md](RUNTIME.md) for the active queue; retain these assignments as
+context for their reports.
 
 Second task group, 2026-10-22. All chats use Medium reasoning.
 

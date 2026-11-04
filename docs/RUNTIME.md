@@ -1,6 +1,6 @@
 # MacLC branch build
 
-Use branch `codex/iie-card-metrics` in `C:/Workspace/Git/MacLC_MiSTer`.
+Use branch `integration-test` in `C:/Workspace/Git/MacLC_MiSTer`.
 Open `MacLC.qpf`; edit `MacLC.sv` and `rtl/`, with sources listed in `files.qip`.
 The build is self-contained in MacLC. Do not create alternate Quartus projects,
 output subfolders or frozen source copies. All testing lives in MacLC's
@@ -10,14 +10,13 @@ The target includes both candidate paths, pacing, deferred CPU reset, native
 SDRAM, IWM registers, display service traps, keyboard handling and the status panel.
 Apple II pixels are rendered by the original Macintosh driver into LC video RAM.
 
-The Machine menu's **IIe ROM mapping** selects Automatic (default) or a Runtime
-override. On a byte start command, Automatic selects runtime behavior for masks
-`$20-$23` and diagnostic behavior otherwise; a word stop preserves the selection.
-This is a candidate based on the original host sequence, not recovered physical
-card behavior. These paths also select display and keyboard conventions. Normal
-upload/reset and the complete transition remain unqualified. A picture and
-unassisted Startup are not established. No firmware preload or artificial host
-ACK is included in the FPGA. The disk backend remains absent.
+The Video menu's **IIe trial overlay** switches the status panel On (default)
+or Off without resetting the Mac. Hiding the panel preserves card execution
+and diagnostic capture. Shared menu entries follow the `OSD` branch layout.
+
+The Machine menu's **IIe ROM mapping** selects Automatic (default) or a Runtime override. On a byte start command, Automatic selects runtime behavior for masks `$20-$23` and diagnostic behavior otherwise; a word stop preserves the selection. This is a candidate based on the original host sequence, not recovered physical card behavior. These paths also select display and keyboard conventions. Normal upload/reset and the complete transition remain unqualified. A picture and unassisted Startup are not established. No firmware preload or artificial host ACK is included in the FPGA.
+
+The IIe card's two external 5.25 drives load WOZ images (bitstream tracks only) from the OSD entries **IIe 5.25 drive 1** and **IIe 5.25 drive 2**; writes follow **Floppy writes**. In simulation the original slot 6 firmware boots T0S0 from either drive (`tests/iie/tools/check_disk_boot.py`, add `--drive2` for the second). Disk writes, DOS beyond the boot sector and hardware runs are not tested.
 
 ## Hardware handoff queue
 
@@ -111,8 +110,7 @@ through `$C9D5`, with a harness ACK for the `$0778` display store. Disabling
 expansion mapping reproduces `PC C723 BUS C9CC F3`. This checks the candidate
 upload geometry and fault mechanism, not full slot service or disk boot.
 
-Rebuild MacLC and cold-launch Startup to check the expansion-ROM fix on hardware.
-Capture all ten panel rows at any remaining failure. The disk backend is absent.
+Rebuild MacLC and cold-launch Startup to check the expansion-ROM fix on hardware. Capture all ten panel rows at any remaining failure. Disk boot is checked in simulation only.
 
 ## Build
 
@@ -143,6 +141,54 @@ Power-cycle for a cold restart. The retained SDRAM policy does not reinitialize
 the backend on a warm Macintosh reset.
 
 ## Verification
+
+Current continuation: screen-hole and motor suppression changes invalidate the
+older combined render/clear/service results below. User-provided output shows
+both revised `--transition-render` checks pass through service 1 and the first
+display framebuffer and guards; input hashes and wall times were not checked.
+CODE 6 boot passes the full clear, service 4, banner, held service 2 and all
+framebuffer/guard checks after correcting a premature return check. This is
+user-provided output; input hashes and wall time were not checked. CODE 5 also
+passes, though its runner changed during execution and its recorded runner hash
+does not identify the loaded code. The short monitor path now
+reaches service 1 at capture 16, then the first visible store at `$0400`.
+The revised long fixtures compile for both drivers. `--transition-prefix` now stops after
+the uncaptured `$05FB` commit at the next `$C00E/$E0/$89` switch capture.
+
+`python3 tests/iie/run.py slot-host` executes unchanged CNmc 5632 reply and ACK
+stubs on TG68K. Synthetic table and endpoint memory check one indexed source
+read, one `+$19` reply, and the `CLR.B +$0C` read/write pair. Corrupted reply
+and ACK-base controls must fail. This does not execute the PDS card or a complete
+host device; `slot-io` separately checks the card's capture/reply transport.
+
+`python3 tests/iie/run.py display-capture` checks 960 live CPU cases with short
+and 73-cycle memory-response delays. Runtime captures now cover both HiRes
+pages and enabled auxiliary text/HiRes writes. Text uses mask bits 5/4 for pages
+and bit 3 for auxiliary eligibility; HiRes uses bits 7/6 and bit 2. Both original
+CODE 5/6 dispatch tables select the expected handlers for normal and address-read
+release statuses. Tests check held writes, bank isolation, exact-once commit
+and HiRes, screen-hole and motor-suppression failure controls. Low-seven-bit
+`$78-$7F` holes and motor-on writes commit without display capture. The Macintosh
+renderer is not executed by this check; physical eligibility remains unverified.
+
+`python3 tests/iie/run.py slot-io` checks all 96 registers in software slots
+1-5 and 7 with both memory delays. Runtime reads/writes now capture status
+`$09/$08`; writes release through host `+$0C`, and reads consume the reply at
+`+$19`. It checks PDS register readback, held accesses, CPU receipt and commit,
+and wrong-reply/wrong-release controls. Both original driver dispatch tables
+and the original CNmc read-reply/ACK stub are checked. Slot 6 stays on the IWM
+path. Host device implementations, disk boot and external drive media are not
+qualified. Evidence is `display-capture.json` and `slot-io.json` locally.
+
+`python3 tests/iie/run.py banking` runs 49 reports from a synthetic program on
+the actual card CPU with short and 73-cycle memory-response delays. It checks `$C011-$C014/$C016` status, language-card switch
+writes, write-enable sequencing, ignored protected writes, separate main/aux
+language RAM and RAM/ROM interrupt-vector selection. Runtime `$E000` accesses
+no longer use the diagnostic firmware override. Status and old-overlay failure
+controls must fail at their expected reports. Evidence is `banking-runtime.json`
+in the local runtime directory. Status bit 7 follows the pinned Apple-II core;
+low bits remain zero rather than a modeled floating bus. This is CPU/bus
+coverage, not original Startup, disk support or hardware qualification.
 
 Run from the MacLC checkout. WSL uses native Python and HDL tools; Windows Python
 launches the HDL tools through WSL. The active suite does not read the documentation
@@ -353,8 +399,8 @@ Conf leaves `$A5` at `$0400`, so zero is not a valid initial-value assumption.
 CODE 6 passes both 42 cells across the first row boundary and the full 960-cell
 clear, including retained-page
 pre-ACK checks, commits, cache and both framebuffer oracles. Its evidence hashes
-match the recorded inputs. CODE 5 clear remains pending;
-both driver fixtures compile. Prompt qualification remains pending.
+match the recorded inputs for that older run. Both drivers now pass the revised
+full clear as part of transition boot. Further prompt qualification remains pending.
 Run a row-boundary check:
 
 ```sh
@@ -363,6 +409,26 @@ python3 tests/iie/run.py upload --driver 6 --transition-clear 42
 
 Use `--driver 5` for the other driver and `--transition-clear 960` for the full
 clear. Evidence is `monitor-upload-clear-CELLS-service-render-init-prefix-transition-codeN-automatic-pass.json`.
+
+`--transition-boot` includes the full 960-cell clear and continues through the
+original service-4 handler, its saved-register exchange and Y=9 return, and the
+nine `Apple //e` banner stores. It stops with service 2 held before host dispatch.
+Checks cover main/aux text, visible cache cells, the original service-4 host
+message, framebuffer pixels and guards. Both drivers pass. Run locally:
+
+```powershell
+& 'C:/Users/Elle/AppData/Local/Python/bin/python.exe' tests/iie/run.py upload --driver 6 --transition-boot
+```
+
+Use `--driver 5` for the other driver. Evidence uses
+`monitor-upload-boot-clear-960-service-render-init-prefix-transition-codeN-automatic-pass.json`.
+
+`--transition-service2` continues through the original service 2 handler with
+supplied flag 0 and settings `$A5B6`. It checks the host's `$C6` saved-A reply,
+the other restored registers, and the monitor's `$C5` result at held service 3.
+Both drivers pass with the inherited pixel checks. This does not qualify the
+settings producer, service 3 dispatch, a disk backend or full Startup.
+Boot-resource dispatch and prompt qualification remain outside this check.
 
 This still preloads diagnostic firmware/code, monitor ROM and slot 3, and supplies
 three A5 buffers. It excludes the full `$450` reset caller and Macintosh OS/display

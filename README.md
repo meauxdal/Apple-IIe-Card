@@ -1,7 +1,7 @@
 # Apple IIe Card for MiSTer
 
 Documentation and research for the Apple IIe Card on MiSTer. Active FPGA development
-uses the existing `codex/iie-card-metrics` branch in the sibling MacLC_MiSTer
+uses the existing `integration-test` branch in the sibling MacLC_MiSTer
 checkout: `MacLC.qpf`, `MacLC.sv`, `rtl/` and `files.qip`. All test tooling,
 fixtures and local test assets live in `MacLC_MiSTer/tests/iie`. Run tests from
 that checkout; this repository holds reports and documentation. Do not create
@@ -10,8 +10,8 @@ Original IIe Startup, Option Panel, and switching between Macintosh and Apple II
 operation provide compatibility goals for the LC integration path.
 
 Bounded card RTL executes an original Startup diagnostic prefix in simulation,
-including live transactions from unmodified Macintosh Startup. A separate local
-MacLC diagnostic project fits and passes reported timing-summary checks;
+including live transactions from unmodified Macintosh Startup. Historical separate MacLC diagnostic projects fit and pass reported
+timing-summary checks; current builds use MacLC.qpf as described above.
 physical semantics and hardware behavior remain unverified.
 Full Startup and normal card operation remain unimplemented.
 

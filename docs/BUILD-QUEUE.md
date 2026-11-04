@@ -2,7 +2,9 @@
 
 Active development now uses the existing MacLC branch and `MacLC.qpf`.
 Use the [runtime queue](RUNTIME.md#hardware-handoff-queue); the separate projects
-below are historical experiments, not current build targets.
+below are historical experiments, not current build targets. Their pending
+build requests and implementation directions are historical; do not resume them
+as assignments. Current evidence and remaining work belong in RUNTIME.md.
 
 A separate [MacLC IIe diagnostic project](experiments/maclc-iie-build/REPORT.md)
 now binds the card into the stripped-down LC core. The user's full build fits
