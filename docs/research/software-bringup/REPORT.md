@@ -77,6 +77,8 @@ a later control if needed. [TIL17390 / TA33463](https://savagetaylor.com/TIL/TIL
 20 March 1995, says 2.2.2d1 addresses LC 575/Performa 575 startup and adds no
 functionality. There is no initial original-LC reason to prefer it.
 
+**Prefer 2.2.1, and never share IIe Prefs between 2.2.1 and 2.2.2d1** (measured on the MacLC core, 2026-11-28). On the core, 2.2.1 is the most stable release. It may lack some final bugfixes, but 2.2.2d1 has at least one known bug that 2.2.1 doesn't. A IIe Prefs file written by one of these versions breaks the other. The card launches, but a cold start stops at the `]` prompt instead of autobooting slot 6 (PR#6 still boots), so it looks like an HDL regression. A bisect of MacLC builds A31-A34 chased this before the Prefs mismatch turned out to be the cause. When switching versions, start without inherited IIe Prefs (search order below).
+
 These Apple TIL facts were verified from indexed Apple-authored article text;
 direct PDF fetches for these articles failed. They were not visually audited.
 
