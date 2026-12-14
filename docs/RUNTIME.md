@@ -1,11 +1,12 @@
 # MacLC branch build
 
-Use branch `integration-test` in `C:/Workspace/Git/MacLC_MiSTer`.
-Open `MacLC.qpf`; edit `MacLC.sv` and `rtl/`, with sources listed in `files.qip`.
-The build is self-contained in MacLC. Do not create alternate Quartus projects,
-output subfolders or frozen source copies. All testing lives in MacLC's
-`tests/iie`: active tools, historical fixtures and ignored local assets/results.
-Apple-IIe-Card holds documentation only.
+Use branch `IIe-dev` in MacLC_MiSTer. Run
+`git submodule update --init --recursive` before opening `MacLC.qpf`.
+The host's `files.qip` includes `rtl/Apple-IIe-Card/Apple-IIe-Card.qip`.
+Edit shared RTL in Apple-IIe-Card, commit it, then update the host pin.
+Keep the binding, overlay and all tests in MacLC_MiSTer. Active tools,
+historical fixtures and ignored local assets live in `tests/iie`.
+
 The target includes both candidate paths, pacing, deferred CPU reset, native
 SDRAM, IWM registers, display service traps, keyboard handling and the status panel.
 Apple II pixels are rendered by the original Macintosh driver into LC video RAM.

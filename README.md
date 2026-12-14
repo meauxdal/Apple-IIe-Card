@@ -1,11 +1,24 @@
 # Apple IIe Card for MiSTer
 
-Documentation and research for the Apple IIe Card on MiSTer. Active FPGA development
-uses the existing `integration-test` branch in the sibling MacLC_MiSTer
-checkout: `MacLC.qpf`, `MacLC.sv`, `rtl/` and `files.qip`. All test tooling,
-fixtures and local test assets live in `MacLC_MiSTer/tests/iie`. Run tests from
-that checkout; this repository holds reports and documentation. Do not create
-separate Quartus targets or build source copies. See [build and runtime notes](docs/RUNTIME.md).
+[Apple-IIe-Card.qip](Apple-IIe-Card.qip) supplies the card RTL and 5.25-inch
+IWM/WOZ backend. Add the QIP to the host project. Its paths are relative to
+the QIP. The reference host is [MacLC_MiSTer](https://github.com/meauxdal/MacLC_MiSTer/tree/IIe-dev).
+Tests, fixtures and local assets live in its `tests/iie` directory.
+
+`card_platform` accepts a 16-bit PDS bus with an even byte address and
+active-low byte strobes. The host supplies synchronized cold resets in both
+clock domains, a separate warm reset, and a native 16-bit memory port with
+word addresses. Reserve 128K words at `BASE_WORD`. Tie `floppy_req` low
+when no host floppy shares this port. With `IWM_BACKEND` enabled, connect
+`iwm_control` and `iwm_drive` to `card_iwm_backend` and supply its SD ports.
+The host owns slot translation, media routing and diagnostic display.
+
+Sources imported from [MacLC_MiSTer at 77682054](https://github.com/meauxdal/MacLC_MiSTer/tree/77682054243cea54909ccb29f02955a298d167b2/rtl)
+include Jamie Blanks' 65C02 and Apple-II_MiSTer WOZ logic with Alan
+Steremberg's flux drive and controller. See the source headers and
+[CPU provenance](docs/experiments/card-cpu-rtl/REPORT.md).
+
+See [build and runtime notes](docs/RUNTIME.md).
 Original IIe Startup, Option Panel, and switching between Macintosh and Apple II
 operation provide compatibility goals for the LC integration path.
 
