@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Standalone experiment. All channels use clk; backend completion means commit.
 `timescale 1ns/1ps
 module card_memory_arbiter #(

@@ -61,3 +61,14 @@ display setup remain unqualified.
 - [MacLC branch build and runtime](docs/RUNTIME.md)
 
 Do not treat standalone Apple II emulation as original-card compatibility.
+
+## License
+
+Copyright (C) 2026 Elle Ball. The card files (`rtl/card_*.sv`, `Apple-IIe-Card.qip`) are licensed under the GNU General Public License, version 2 or (at your option) any later version; see [LICENSE](LICENSE). Each carries an `SPDX-License-Identifier: GPL-2.0-or-later` header.
+
+The vendored files from [Apple-II_MiSTer](https://github.com/MiSTer-devel/Apple-II_MiSTer) keep their own authors and terms:
+
+- `rtl/woz/flux_drive.v` and `rtl/woz/woz_floppy_controller.sv`: Copyright (c) 2026 Alan Steremberg, GPL-3.0-or-later. `rtl/woz/woz_bram.sv` and `rtl/woz/woz_cell525.sv` come from the same WOZ engine and carry no notice of their own.
+- `rtl/cpu_65c02.sv` and `rtl/cpu_alu.sv`: Copyright (c) 2026 Jamie Blanks. The files state no license.
+
+Because the WOZ engine is GPL-3.0-or-later, a build that includes it is distributed under GPL-3.0-or-later as a whole. The GPL-2.0-or-later card files allow that.

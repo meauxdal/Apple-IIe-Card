@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Experimental card runtime; physical control semantics remain under test.
 `timescale 1ns/1ps
 module card_irq_candidate #(

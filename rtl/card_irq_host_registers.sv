@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Candidate register geometry. Reset is a cold flush, not a host CPU reset.
 module card_irq_host_registers (
     input wire clk,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // One outstanding bundled mailbox. Reset both domains only while quiescent.
 module card_memory_cdc #(
     parameter ADDR_WIDTH = 17

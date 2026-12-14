@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Same-clock level-handshake ownership. Client 0 is card, client 1 is floppy.
 `timescale 1ns/1ps
 module card_native_port_mux (

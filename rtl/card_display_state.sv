@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 module card_display_state #(
     // This reset policy is a model input, not a measured card power-up state.
     parameter [7:0] RESET_STATE = 8'h00

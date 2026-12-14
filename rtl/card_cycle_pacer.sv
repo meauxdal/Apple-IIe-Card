@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // CPU cycle pacing against a free-running clock. Credit accrues every clock
 // at the cycle rate; each completed cycle spends one cycle's worth. A cycle
 // held up by a slow memory response keeps its credit, so the next cycles

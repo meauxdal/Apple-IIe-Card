@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Experimental same-clock PDS adapter and card runtime.
 module card_irq_pds_candidate #(
     parameter bit IWM_BACKEND = 0,

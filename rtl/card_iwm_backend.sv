@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // IIe card external 5.25 drives behind card_iwm_frontend.
 // Up to two drives on enables 1 and 2. One IWM sequencer
 // serves whichever drive is selected; each drive has its own WOZ image, track

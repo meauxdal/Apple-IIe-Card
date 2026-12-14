@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Same-clock experiment for the source-pinned MacLC spare SDRAM port.
 `timescale 1ns/1ps
 module card_native_memory_adapter #(

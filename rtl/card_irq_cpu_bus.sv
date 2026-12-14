@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Experimental CPU bus. Memory writes complete only when ready is asserted.
 module card_irq_cpu_bus (
     input wire clk,

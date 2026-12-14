@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Experimental two-clock card endpoint; the native SDRAM controller is external.
 `timescale 1ns/1ps
 module card_platform #(

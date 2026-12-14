@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Startup 1.0 access eligibility from Apple IIe Technical Note 10.
 module card_trap_decode (
     input wire valid,

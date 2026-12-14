@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // IWM register front end. Drive timing and serial data belong to the backend.
 module card_iwm_frontend (
     input wire clk,
