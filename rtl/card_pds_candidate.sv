@@ -1,6 +1,7 @@
 // Experimental same-clock PDS adapter and card runtime.
 module card_irq_pds_candidate #(
-    parameter bit IWM_BACKEND = 0
+    parameter bit IWM_BACKEND = 0,
+    parameter integer PACE_CLOCK_HZ = 32500000
 ) (
     input wire clk,
     input wire runtime_mode,
@@ -52,7 +53,7 @@ module card_irq_pds_candidate #(
         .req_offset(req_offset), .req_word(req_word), .req_write(req_write), .req_wdata(req_wdata),
         .rsp_valid(rsp_valid), .rsp_ready(rsp_ready), .rsp_rdata(rsp_rdata), .rsp_error(rsp_error)
     );
-    card_irq_candidate #(.IWM_BACKEND(IWM_BACKEND)) card (
+    card_irq_candidate #(.IWM_BACKEND(IWM_BACKEND), .PACE_CLOCK_HZ(PACE_CLOCK_HZ)) card (
         .clk(clk), .por_n(por_n), .runtime_mode(runtime_mode), .req_valid(req_valid), .req_ready(req_ready),
         .req_offset(req_offset), .req_word(req_word), .req_write(req_write), .req_wdata(req_wdata),
         .rsp_valid(rsp_valid), .rsp_ready(rsp_ready), .rsp_rdata(rsp_rdata), .rsp_error(rsp_error),

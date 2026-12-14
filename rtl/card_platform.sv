@@ -2,7 +2,8 @@
 `timescale 1ns/1ps
 module card_platform #(
     parameter [23:0] BASE_WORD = 24'h540000,
-    parameter bit IWM_BACKEND = 0
+    parameter bit IWM_BACKEND = 0,
+    parameter integer PACE_CLOCK_HZ = 32500000
 ) (
     input wire clk_sys,
     input wire clk_mem,
@@ -64,7 +65,7 @@ module card_platform #(
     reg [15:0] floppy_frozen_data;
     wire [15:0] floppy_native_data;
 
-    card_irq_pds_candidate #(.IWM_BACKEND(IWM_BACKEND)) card (
+    card_irq_pds_candidate #(.IWM_BACKEND(IWM_BACKEND), .PACE_CLOCK_HZ(PACE_CLOCK_HZ)) card (
         .clk(clk_sys), .por_n(por_n_sys), .runtime_mode(runtime_mode), .host_reset(host_reset),
         .pds_address(pds_address), .pds_fc(pds_fc), .pds_as_n(pds_as_n),
         .pds_uds_n(pds_uds_n), .pds_lds_n(pds_lds_n), .pds_rw(pds_rw),

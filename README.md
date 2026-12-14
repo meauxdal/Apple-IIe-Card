@@ -8,7 +8,8 @@ Tests, fixtures and local assets live in its `tests/iie` directory.
 `card_platform` accepts a 16-bit PDS bus with an even byte address and
 active-low byte strobes. The host supplies synchronized cold resets in both
 clock domains, a separate warm reset, and a native 16-bit memory port with
-word addresses. Reserve 128K words at `BASE_WORD`. Tie `floppy_req` low
+word addresses. Set `PACE_CLOCK_HZ` to the system clock frequency (default
+32.5 MHz). Reserve 128K words at `BASE_WORD`. Tie `floppy_req` low
 when no host floppy shares this port. With `IWM_BACKEND` enabled, connect
 `iwm_control` and `iwm_drive` to `card_iwm_backend` and supply its SD ports.
 The host owns slot translation, media routing and diagnostic display.
