@@ -5,9 +5,7 @@ module card_irq_candidate #(
     parameter bit FIXED_CX = 0,
     parameter [2:0] GAME_INPUTS = 3'b000,
     parameter [7:0] FLOATING_DATA = 8'h00,
-    // Card CPU cycles a paddle timer stays high after $C070. No joystick is
-    // wired yet, so all four read centred: about 128 counts of the monitor's
-    // 11-cycle PREAD loop.
+    // Unassigned paddles default to 128 iterations of the 11-cycle PREAD loop.
     parameter integer PADDLE_CYCLES = 1408,
     parameter bit PACE_FAST = 0,
     parameter integer PACE_CLOCK_HZ = 32500000,
@@ -15,7 +13,7 @@ module card_irq_candidate #(
     parameter integer NMI_DELAY = 0, IRQ_DELAY = 0,
     parameter bit IGNORE_AUX_INHIBIT = 0, IGNORE_FW_PROTECT = 0, IGNORE_SOFTSWITCH = 0,
     parameter [7:0] SOFTSWITCH_STUCK_MASK = 8'h00,
-    parameter bit IWM_BACKEND = 0
+    parameter bit IWM_BACKEND = 0, JOYSTICK = 0
 ) (
     input wire clk,
     input wire runtime_mode,
@@ -51,7 +49,9 @@ module card_irq_candidate #(
     output wire [3:0] debug_state,
     output wire [71:0] debug_trace,
     output wire [22:0] iwm_control,
-    input wire [11:0] iwm_drive
+    input wire [11:0] iwm_drive,
+    input wire [7:0] game_x, game_y,
+    input wire [1:0] game_buttons
 );
     assign debug_state = {monitor_active, cpu_running, reset_pending, armed};
     reg [7:0] start_mask;
@@ -191,7 +191,8 @@ module card_irq_candidate #(
     // to the host (card_trap_decode), but here $C070-$C077 start the paddle
     // timers locally, and any $C030-$C03F access toggles the speaker. The
     // speaker bit drives no audio yet.
-    reg [11:0] paddle_left;
+    wire [1:0] buttons = GAME_INPUTS[1:0] | apple_keys | (JOYSTICK ? game_buttons : 2'b00);
+    reg [11:0] paddle_left, paddle_x, paddle_y;
     reg speaker;
     wire paddle_trigger = cpu_address[15:3] == 13'h180E;
     wire speaker_access = cpu_address[15:4] == 12'hC03;
@@ -348,9 +349,11 @@ module card_irq_candidate #(
         if (cpu_address[15:4] == 12'hC06)
             case (cpu_address[2:0])
                 3'd0: cpu_rdata = 8'h00;
-                3'd1: cpu_rdata = {GAME_INPUTS[0] | apple_keys[0], 7'b0};
-                3'd2: cpu_rdata = {GAME_INPUTS[1] | apple_keys[1], 7'b0};
+                3'd1: cpu_rdata = {buttons[0], 7'b0};
+                3'd2: cpu_rdata = {buttons[1], 7'b0};
                 3'd3: cpu_rdata = {GAME_INPUTS[2], 7'b0};
+                3'd4: cpu_rdata = {paddle_x != 0, 7'b0};
+                3'd5: cpu_rdata = {paddle_y != 0, 7'b0};
                 default: cpu_rdata = {paddle_left != 0, 7'b0};
             endcase
         if (speaker_access || paddle_trigger) cpu_rdata = FLOATING_DATA;
@@ -385,6 +388,8 @@ module card_irq_candidate #(
             keyboard <= 0;
             display_switches <= 0;
             paddle_left <= 0;
+            paddle_x <= 0;
+            paddle_y <= 0;
             speaker <= 0;
             capture_valid <= 0;
             capture_status <= 0;
@@ -489,8 +494,15 @@ module card_irq_candidate #(
             end
             if (cpu_ready) begin
                 cpu_completed <= cpu_completed + 1;
-                if (paddle_trigger) paddle_left <= PADDLE_CYCLES[11:0];
-                else if (paddle_left != 0) paddle_left <= paddle_left - 1'd1;
+                if (paddle_trigger) begin
+                    paddle_left <= PADDLE_CYCLES[11:0];
+                    paddle_x <= JOYSTICK ? game_x * 12'd11 : PADDLE_CYCLES[11:0];
+                    paddle_y <= JOYSTICK ? game_y * 12'd11 : PADDLE_CYCLES[11:0];
+                end else begin
+                    if (paddle_left != 0) paddle_left <= paddle_left - 1'd1;
+                    if (paddle_x != 0) paddle_x <= paddle_x - 1'd1;
+                    if (paddle_y != 0) paddle_y <= paddle_y - 1'd1;
+                end
                 if (speaker_access) speaker <= !speaker;
                 if (cpu_address[15:8] == 8'hC3 && !slot3_rom) internal_c8 <= 1;
                 else if (cpu_address == 16'hCFFF) internal_c8 <= 0;
