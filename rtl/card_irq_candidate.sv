@@ -198,7 +198,8 @@ module card_irq_candidate #(
     reg [11:0] paddle_left, paddle_x, paddle_y;
     reg speaker;
     wire paddle_trigger = cpu_address[15:3] == 13'h180E;
-    // The game-port strobe has no attached peripheral driving the bus.
+    // No cassette or game-port strobe peripheral drives the bus.
+    wire cassette_out = cpu_address == 16'hC020;
     wire game_strobe = cpu_address[15:4] == 12'hC04;
     wire speaker_access = cpu_address[15:4] == 12'hC03;
     wire display_switch = (cpu_write || (monitor_active && cpu_address >= 16'hC050)) && (cpu_address == 16'hC00F ||
@@ -224,7 +225,7 @@ module card_irq_candidate #(
                       (cpu_address >= 16'hC01A && cpu_address <= 16'hC01F) ||
                       cpu_address == 16'hC007 || cpu_address == 16'hC006 ||
                       cpu_address == 16'hC00A || cpu_address == 16'hC00B || cpu_address == 16'hC017 ||
-                      speaker_access || game_strobe || cpu_address[15:4] == 12'hC06 ||
+                      cassette_out || speaker_access || game_strobe || cpu_address[15:4] == 12'hC06 ||
                       cpu_address[15:3] == 13'h180E ||
                       (cpu_address >= 16'hC050 && cpu_address <= 16'hC05F) || io_trap || display_switch || (cpu_write && (cpu_address == 16'hC004 || cpu_address == 16'hC005 ||
                                                cpu_address == 16'hC008 || cpu_address == 16'hC009 ||
@@ -361,7 +362,7 @@ module card_irq_candidate #(
                 3'd5: cpu_rdata = {paddle_y != 0, 7'b0};
                 default: cpu_rdata = {paddle_left != 0, 7'b0};
             endcase
-        if (speaker_access || game_strobe || paddle_trigger) cpu_rdata = FLOATING_DATA;
+        if (cassette_out || speaker_access || game_strobe || paddle_trigger) cpu_rdata = FLOATING_DATA;
         if (runtime_slot_io && !cpu_write) cpu_rdata = host_return;
     end
 
