@@ -22,7 +22,8 @@ module card_iwm_backend #(
     parameter integer CLK_HZ = 32500000,
     parameter integer TRACK_ADDR_WIDTH = 13,
     parameter integer HOLD_TICKS = 14318182,
-    parameter bit DRIVE2 = 1'b1
+    parameter bit DRIVE2 = 1'b1,
+    parameter bit SWITCHABLE_DRIVE2 = 1'b0
 ) (
     input wire clk,
     input wire cold_reset,
@@ -44,13 +45,17 @@ module card_iwm_backend #(
     input wire sd_buff_wr,
     input wire [1:0] img_mounted,
     input wire img_readonly,
-    input wire [63:0] img_size
+    input wire [63:0] img_size,
+    input wire drive2_connected
 );
     localparam integer CE_HZ = 14318182;
 
     wire [3:0] phases = control[3:0];
     wire motor = control[4];
     wire drive2 = control[5];
+    // Disconnect the mechanism without dropping its image or aborting SD transfers.
+    wire drive2_present = DRIVE2 && (!SWITCHABLE_DRIVE2 || drive2_connected);
+    wire absent = drive2 && !drive2_present;
     wire q6 = control[6];
     wire q7 = control[7];
     wire [4:0] mode = control[12:8];
@@ -107,7 +112,7 @@ module card_iwm_backend #(
         for (n = 0; n < (DRIVE2 ? 2 : 1); n = n + 1) begin : unit
             card_iwm_disk #(.TRACK_ADDR_WIDTH(TRACK_ADDR_WIDTH), .DRIVE(n)) disk (
                 .clk(clk), .ce(ce), .cold_reset(cold_reset),
-                .selected(drive2 == n), .enabled(enabled), .motor(motor),
+                .selected(drive2 == n && !absent), .enabled(enabled), .motor(motor),
                 .phases(phases), .write_mode(q7), .write_bit(write_bit),
                 .write_strobe(write_strobe), .write_protect(write_protect),
                 .flux(flux_n[n]), .wp(wp_n[n]), .mounted(mounted_n[n]),
@@ -131,12 +136,12 @@ module card_iwm_backend #(
     endgenerate
 
     // The selected drive, for the sequencer and the benches.
-    wire flux = flux_n[drive2];
-    wire wp = wp_n[drive2];
-    wire mounted = mounted_n[drive2];
-    wire [5:0] bit_timer = bit_timer_n[drive2];
-    wire [7:0] timing = timing_n[drive2];
-    wire [31:0] bit_count = bit_count_n[drive2];
+    wire flux = !absent && flux_n[drive2];
+    wire wp = absent || wp_n[drive2];
+    wire mounted = !absent && mounted_n[drive2];
+    wire [5:0] bit_timer = absent ? 6'd0 : bit_timer_n[drive2];
+    wire [7:0] timing = absent ? 8'd0 : timing_n[drive2];
+    wire [31:0] bit_count = absent ? 32'd0 : bit_count_n[drive2];
     wire [8:0] qtrack = qtrack_n[drive2];
     wire [7:0] track_id = track_id_n[drive2];
 
@@ -214,7 +219,7 @@ module card_iwm_backend #(
     end
 
     // TODO: latch, asynchronous handshake, fast and 8 MHz mode bits.
-    wire [7:0] read_data = !DRIVE2 && drive2 && !q6 ? 8'd0 : stall != 0 ? sr_stall : sr;
+    wire [7:0] read_data = absent && !q6 ? 8'd0 : stall != 0 ? sr_stall : sr;
     assign drive = {enabled, 1'b0, 1'b0, wp, read_data};
     assign active = enabled;
 
