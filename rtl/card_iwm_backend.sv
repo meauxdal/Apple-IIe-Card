@@ -331,8 +331,10 @@ module card_iwm_disk #(
     reg [2:0] rd_step = 3'd4;
     reg [7:0] rd_addr = 0;
     reg [7:0] rd_lo = 0;
+    reg rd_ack = 0;
     wire [7:0] ctrl_din;
     always @(posedge clk) begin
+        rd_ack <= sd_ack;
         if (sd_buff_wr) begin
             wr_phase <= 2'd1;
             wr_addr <= sd_buff_addr[7:0];
@@ -340,7 +342,12 @@ module card_iwm_disk #(
             wr_word <= sd_buff_dout;
         end else if (wr_phase != 0) wr_phase <= wr_phase == 2'd1 ? 2'd2 : 2'd0;
         // Fetch even then odd byte; the controller's output lags its address by two clocks.
-        if (rd_step != 3'd4) rd_step <= rd_step + 1'd1;
+        // A block ends at address 256 and the next starts at 0: [7:0] does not
+        // change, so each transfer must fetch its first word again.
+        if (sd_ack && !rd_ack) begin
+            rd_addr <= sd_buff_addr[7:0];
+            rd_step <= 0;
+        end else if (rd_step != 3'd4) rd_step <= rd_step + 1'd1;
         else if (rd_addr != sd_buff_addr[7:0]) begin
             rd_addr <= sd_buff_addr[7:0];
             rd_step <= 0;
