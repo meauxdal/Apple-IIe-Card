@@ -148,7 +148,14 @@ module woz_floppy_controller #(
     // During S_SAVE_TRACK, sd_buff_addr drives BRAM directly. Port A is synchronous, so
     // q_a updates on clk edges; register the save-side output before handing it to the
     // block device so the address/data pairing is stable at the simulator boundary.
-    wire [BRAM_ADDR_WIDTH-1:0] save_bram_addr = {blocks_processed[BRAM_ADDR_WIDTH-10:0], sd_buff_addr};
+    // MacLC: a WOZ v1 track starts trks_byte_offset into its first block. Load
+    // and save share a 13-bit wrapped address, which puts the track at 0 and
+    // keeps the neighbouring file bytes past its end for the write-back.
+    reg        is_woz_v1;              // WOZ v1 format flag
+    reg [8:0]  trks_byte_offset;       // Byte offset within the first block
+    wire [12:0] v1_save_addr = {blocks_processed[3:0], sd_buff_addr} - {4'd0, trks_byte_offset};
+    wire [BRAM_ADDR_WIDTH-1:0] save_bram_addr = is_woz_v1 ? v1_save_addr :
+        {blocks_processed[BRAM_ADDR_WIDTH-10:0], sd_buff_addr};
     wire saving_active = (state == S_SAVE_TRACK);
     wire [BRAM_ADDR_WIDTH-1:0] bram_addr_a = saving_active ? save_bram_addr : track_load_addr[BRAM_ADDR_WIDTH-1:0];
 
@@ -412,9 +419,7 @@ module woz_floppy_controller #(
 
     // WOZ v1 support: v1 TRKS contains raw track data inline (35 × 6656 bytes),
     // not the v2 metadata table. We compute track locations directly.
-    reg        is_woz_v1;              // WOZ v1 format flag
     reg [15:0] trks_base_block;        // File block number where TRKS data starts
-    reg [8:0]  trks_byte_offset;       // Byte offset within that block
     reg [15:0] v1_bit_count;           // Captured bit count during v1 DMA (from track bytes 6648-6649)
     
     // Current Track Info
@@ -1593,17 +1598,13 @@ module woz_floppy_controller #(
                              // Adjust BRAM write address so track data starts at BRAM[0].
                              // Also capture bit_count from track entry bytes 6648-6649.
                              reg [15:0] v1_raw_addr;
-                             reg [15:0] v1_track_byte;
+                             reg [12:0] v1_track_byte;
                              v1_raw_addr = {rd_blk_index, sd_buff_addr};
-                             v1_track_byte = v1_raw_addr - {7'd0, trks_byte_offset};
+                             v1_track_byte = v1_raw_addr[12:0] - {4'd0, trks_byte_offset};
 
-                             // Only write bytes that are part of the track entry (0..6655)
-                             if (v1_raw_addr >= {7'd0, trks_byte_offset} &&
-                                 v1_track_byte < 16'd6656) begin
-                                 track_load_addr <= v1_track_byte;
-                                 track_load_data <= sd_buff_dout;
-                                 track_load_we <= 1;
-                             end
+                             track_load_addr <= {3'd0, v1_track_byte};
+                             track_load_data <= sd_buff_dout;
+                             track_load_we <= 1;
 
                              // Capture bit count from v1 track entry (16-bit LE at bytes 6648-6649)
                              if (v1_raw_addr == ({7'd0, trks_byte_offset} + 16'd6648))
