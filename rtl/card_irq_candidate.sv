@@ -240,7 +240,8 @@ module card_irq_candidate #(
     wire [16:0] effective_ram = {ram_address[16] && !aux_inhibit, ram_address[15:0]};
     wire firmware_test = !monitor_active && cpu_address == 16'hE000 && !high_read;
     wire protected_write = (firmware_test && cpu_write && !control[4] && !IGNORE_FW_PROTECT) ||
-                           (monitor_active && cpu_write && cpu_address >= 16'hD000 && !high_write);
+                           (monitor_active && cpu_write && cpu_address >= 16'hD000 && !high_write) ||
+                           (monitor_active && cpu_write && cpu_address >= 16'hC100 && cpu_address < 16'hD000);
     wire language_access = cpu_address >= 16'hD000 && (cpu_write ? high_write : high_read);
     wire alternate_zp = card_mode[4] && !IGNORE_ZP_CONTEXT && effective_ram[16] &&
                         cpu_address == 16'h0000;
