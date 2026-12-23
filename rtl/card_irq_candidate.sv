@@ -179,8 +179,10 @@ module card_irq_candidate #(
     wire is_display = diagnostic_display ||
                       (monitor_active && cpu_write && runtime_screen_byte &&
                        (runtime_text || runtime_hires));
+    // With text and hires both shown, Startup ignores $42 text reports.
+    wire text_status_82 = reset_mask[3] || reset_mask[7:6] != 0;
     wire [7:0] runtime_display_status =
-        (runtime_hires ? 8'hC4 : (reset_mask[3] ? 8'h82 : 8'h42)) |
+        (runtime_hires ? 8'hC4 : (text_status_82 ? 8'h82 : 8'h42)) |
         ((runtime_hires ? cpu_address[14] : cpu_address[11]) ? 8'h20 : 8'h00) |
         (ram_address[16] ? 8'h08 : 8'h00) | {7'b0, report_mode};
     wire reset_vector = vector_pull && cpu_address == 16'hFFFC && !warm_vector;
