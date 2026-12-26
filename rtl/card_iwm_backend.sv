@@ -55,10 +55,14 @@ module card_iwm_backend #(
     wire drive2 = control[5];
     // Disconnect the mechanism without dropping its image or aborting SD transfers.
     wire drive2_present = DRIVE2 && (!SWITCHABLE_DRIVE2 || drive2_connected);
-    wire absent = drive2 && !drive2_present;
     wire q6 = control[6];
     wire q7 = control[7];
     wire [4:0] mode = control[12:8];
+    // Phases 1 and 3 together address the SmartPort bus, which cuts the 5.25
+    // drives off. Nothing is on that bus. The mode bit (asynchronous
+    // handshake) keeps odd stepping by 5.25 software out of this.
+    wire smartport = phases[1] && phases[3] && mode[1];
+    wire absent = smartport || (drive2 && !drive2_present);
     wire [7:0] cpu_data = control[20:13];
     wire cpu_load = control[21];
     wire seq_reset = control[22];
@@ -218,9 +222,25 @@ module card_iwm_backend #(
         end
     end
 
-    // TODO: latch, asynchronous handshake, fast and 8 MHz mode bits.
+    // Asynchronous writes: the shifter runs dry eight cells after the last
+    // byte. The flag holds until write mode ends.
+    localparam [8:0] BYTE_TICKS = 9'd448;
+    reg [8:0] byte_ticks = 0;
+    reg underrun = 0;
+    always @(posedge clk) begin
+        if (seq_reset || !q7 || !mode[1]) begin
+            byte_ticks <= BYTE_TICKS;
+            underrun <= 0;
+        end else if (cpu_load) byte_ticks <= BYTE_TICKS;
+        else if (ce) begin
+            if (byte_ticks != 0) byte_ticks <= byte_ticks - 1'd1;
+            else underrun <= 1;
+        end
+    end
+
+    // TODO: latch, buffer-busy handshake, fast and 8 MHz mode bits.
     wire [7:0] read_data = absent && !q6 ? 8'd0 : stall != 0 ? sr_stall : sr;
-    assign drive = {enabled, 1'b0, 1'b0, wp, read_data};
+    assign drive = {enabled, underrun, 1'b0, wp, read_data};
     assign active = enabled;
 
     // Overlay counters: whole nibbles reaching the read latch and flux edges

@@ -90,6 +90,14 @@ module card_irq_candidate #(
     // command restarts the CPU and its reset vector fetch is not trapped.
     // Inferred from the driver's $51A sequence, not observed on a card.
     reg warm_reset, warm_vector;
+    // Startup's scan for SmartPort drives (ODEV $1200, $E3C) stops the card
+    // with $0802, loads a program and releases it with a run command alone.
+    // It then polls card memory and acknowledges on every pass, whether or
+    // not an access is waiting. Startup also sends run commands to a stopped
+    // card that must leave it stopped; only the scan loads a reset vector
+    // after the stop.
+    reg polled_run, vector_loaded;
+    wire vector_write = master_valid[0] && master_ready[0] && master_write[0] && host_addr == 18'h23FFD;
     // A word write puts the command in the high byte and the mask in the low
     // one. Command bit 7 clear holds the 6502 in reset. The original software
     // sends three such words: $0802 (Conf and driver restart, $450), $0800
@@ -267,7 +275,7 @@ module card_irq_candidate #(
     wire released = (!trap && !capture_valid) || permitted;
     // ACK after an address release waits for the CPU's next report capture.
     wire hold_ack = req_write && !req_word && (req_offset == 6'h0C || req_offset == 6'h19)
-                    && cpu_running && !runtime_refresh && !capture_valid && !boundary && !fault;
+                    && cpu_running && !runtime_refresh && !capture_valid && !boundary && !fault && !polled_run;
     assign req_ready = host_ready && !hold_ack && !reset_stopping;
     assign rsp_error = host_error;
     assign boundary = 1'b0;
@@ -383,6 +391,8 @@ module card_irq_candidate #(
             reset_restart <= 0;
             warm_reset <= 0;
             warm_vector <= 0;
+            polled_run <= 0;
+            vector_loaded <= 0;
             internal_rom <= 0;
             card_mode <= 0;
             slot3_rom <= 0;
@@ -536,6 +546,7 @@ module card_irq_candidate #(
             end
             if (read_release && capture_valid && capture_read_release)
                 host_return <= sidefx_wdata[7:0];
+            if (vector_write && !cpu_running) vector_loaded <= 1;
             if (mask_write) reset_mask <= sidefx_wdata[7:0];
             if (keyboard_write) keyboard <= {monitor_active || sidefx_wdata[7], sidefx_wdata[6:0]};
             if (command_write) begin
@@ -572,6 +583,12 @@ module card_irq_candidate #(
                         report_mode <= sidefx_wdata[4];
                         irq_level <= sidefx_wdata[5];
                         if (sidefx_wdata[5]) irq_delay_left <= IRQ_DELAY;
+                    end else if (!cpu_running && !start_pending && !reset_pending && vector_loaded) begin
+                        polled_run <= 1;
+                        monitor_active <= 0;
+                        start_pending <= 1;
+                        armed <= 1;
+                        apple_keys <= sidefx_wdata[1:0];
                     end else if ((capture_valid && capture_reset) || armed ||
                         (!cpu_running && !start_pending && !reset_pending && !sidefx_wdata[4])) begin
                         // A stopped-card command update does not release reset.
@@ -606,7 +623,7 @@ module card_irq_candidate #(
                         permitted <= 1;
                     end
                 end else if (ack && runtime_refresh) runtime_refresh <= 0;
-                else if (cpu_running && (ack || read_release)) begin
+                else if (cpu_running && !polled_run && (ack || read_release)) begin
                     fault <= 1;
                     if (!fault) first_fault <= 9;
                 end
@@ -641,6 +658,8 @@ module card_irq_candidate #(
                 cpu_running <= 0;
                 start_pending <= reset_restart;
                 warm_vector <= 0;
+                polled_run <= 0;
+                vector_loaded <= 0;
                 armed <= 0;
                 runtime_paused <= 0;
                 runtime_refresh <= 0;
